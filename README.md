@@ -20,6 +20,25 @@ poetry install
 The configuration directory is bootstrapped by `env-dir-bootstrap`, which copies `logging.ini` into it. Set the
 `DIFFPATHS_CONFIG_DIR` environment variable to override the default location. Logs are written to `diffpaths.log`.
 
+## Usage
+
+```python
+from diffpaths import extract_changed_paths
+
+result = extract_changed_paths("changes.diff", base_dir="/repo")
+# {"added": ["/repo/a.txt"], "modified": ["/repo/src/b.txt"], "deleted": ["/repo/c.txt"]}
+```
+
+`extract_changed_paths(diff_file_path, base_dir=None)` reads a Git diff file (relative or absolute path) and returns a
+dictionary with `added`, `modified`, and `deleted` keys, each mapped to a list of paths in first-seen order without
+duplicates. Paths keep the spelling used in the diff without the `a/`, `b/`, and `/dev/null` markers. A rename is
+reported as the old path deleted and the new path added. When `base_dir` is supplied, every path is prefixed with it
+using exactly one `/` separator.
+
+An omitted `diff_file_path` raises `TypeError`, a nonexistent path raises `FileNotFoundError`, a directory raises
+`IsADirectoryError`, and any other non-regular path raises `ValueError`. Invalid UTF-8 bytes outside file-path headers
+are tolerated.
+
 ## Development
 
 Run the tests with coverage (minimum 80%):

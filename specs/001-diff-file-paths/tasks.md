@@ -23,8 +23,8 @@ description: "Implementation tasks for diff file paths extraction"
 
 **Purpose**: Create the feature's package and mirrored test-module scaffolding.
 
-- [ ] T001 [P] Create the documented module scaffold in `diffpaths/paths.py`, following the author and since-version conventions in `AGENTS.md`.
-- [ ] T002 [P] Create the documented test-module scaffold in `tests/test_paths.py`, following the existing conventions in `tests/test_init.py`.
+- [X] T001 [P] Create the documented module scaffold in `diffpaths/paths.py`, following the author and since-version conventions in `AGENTS.md`.
+- [X] T002 [P] Create the documented test-module scaffold in `tests/test_paths.py`, following the existing conventions in `tests/test_init.py`.
 
 ## Phase 2: Foundational
 
@@ -40,11 +40,11 @@ No separate foundational work is required: the Poetry package, test runner, pack
 
 ### Tests for User Story 1
 
-- [ ] T003 [US1] Add focused tests for add/modify/delete classification, all result keys, empty/unrecognized diffs, rename/mode-only/binary entries, path-marker removal without filesystem resolution, order/deduplication, spaces/non-ASCII names, LF/CRLF, invalid UTF-8 bytes outside path headers, and relative/absolute input paths in `tests/test_paths.py`.
+- [X] T003 [US1] Add focused tests for add/modify/delete classification, all result keys, empty/unrecognized diffs, rename/mode-only/binary entries, path-marker removal without filesystem resolution, order/deduplication, spaces/non-ASCII names, LF/CRLF, invalid UTF-8 bytes outside path headers, and relative/absolute input paths in `tests/test_paths.py`.
 
 ### Implementation for User Story 1
 
-- [ ] T004 [US1] Implement standard Git diff file-entry parsing that tolerates invalid UTF-8 bytes outside valid UTF-8 path headers, and expose `extract_changed_paths` from `diffpaths/paths.py` and `diffpaths/__init__.py`; satisfy `data-model.md` constraints for `Diff File.contents`, `Changed File.path`, `Changed File.change_type`, `Changed File.position`, and `Change Result.added`, `Change Result.modified`, and `Change Result.deleted`.
+- [X] T004 [US1] Implement standard Git diff file-entry parsing that tolerates invalid UTF-8 bytes outside valid UTF-8 path headers, and expose `extract_changed_paths` from `diffpaths/paths.py` and `diffpaths/__init__.py`; satisfy `data-model.md` constraints for `Diff File.contents`, `Changed File.path`, `Changed File.change_type`, `Changed File.position`, and `Change Result.added`, `Change Result.modified`, and `Change Result.deleted`.
 
 **Checkpoint**: The library's core output shape and classification can be exercised independently of base-directory prefixing and invalid-input handling.
 
@@ -56,11 +56,11 @@ No separate foundational work is required: the Poetry package, test runner, pack
 
 ### Tests for User Story 2
 
-- [ ] T005 [US2] Add tests for omitted and supplied `base_dir`, prefixing paths across all categories, and base directories with or without a trailing separator in `tests/test_paths.py`.
+- [X] T005 [US2] Add tests for omitted and supplied `base_dir`, prefixing paths across all categories, and base directories with or without a trailing separator in `tests/test_paths.py`.
 
 ### Implementation for User Story 2
 
-- [ ] T006 [US2] Apply the optional base-directory prefix with exactly one separator in `diffpaths/paths.py`, preserving the diff path remainder and leaving paths unprefixed when omitted; satisfy `data-model.md` constraints for `Diff File.base_directory` and the `Change Result.added`, `Change Result.modified`, and `Change Result.deleted` paths.
+- [X] T006 [US2] Apply the optional base-directory prefix with exactly one separator in `diffpaths/paths.py`, preserving the diff path remainder and leaving paths unprefixed when omitted; satisfy `data-model.md` constraints for `Diff File.base_directory` and the `Change Result.added`, `Change Result.modified`, and `Change Result.deleted` paths.
 
 **Checkpoint**: Base-directory behavior is independently covered for prefixed and unprefixed calls.
 
@@ -72,11 +72,11 @@ No separate foundational work is required: the Poetry package, test runner, pack
 
 ### Tests for User Story 3
 
-- [ ] T007 [US3] Add tests asserting `TypeError` for an omitted required argument, `FileNotFoundError` for a nonexistent diff path, `IsADirectoryError` for a directory path, and `ValueError` for another existing non-regular path in `tests/test_paths.py`; use a native fixture where available or a portable mocked file-type result.
+- [X] T007 [US3] Add tests asserting `TypeError` for an omitted required argument, `FileNotFoundError` for a nonexistent diff path, `IsADirectoryError` for a directory path, and `ValueError` for another existing non-regular path in `tests/test_paths.py`; use a native fixture where available or a portable mocked file-type result.
 
 ### Implementation for User Story 3
 
-- [ ] T008 [US3] Validate that the required input identifies an existing regular file and raise `FileNotFoundError` for a missing path, `IsADirectoryError` for a directory, or `ValueError` for another existing non-regular path, identifying the path in each error; the required-argument signature must produce `TypeError` when omitted. Satisfy `data-model.md` constraints for `Diff File.path`.
+- [X] T008 [US3] Validate that the required input identifies an existing regular file and raise `FileNotFoundError` for a missing path, `IsADirectoryError` for a directory, or `ValueError` for another existing non-regular path, identifying the path in each error; the required-argument signature must produce `TypeError` when omitted. Satisfy `data-model.md` constraints for `Diff File.path`.
 
 **Checkpoint**: Invalid inputs are distinguishable from valid empty or unrecognized diff files.
 
@@ -84,8 +84,8 @@ No separate foundational work is required: the Poetry package, test runner, pack
 
 **Purpose**: Update user-facing documentation and run the complete validation gates.
 
-- [ ] T009 [P] Document library usage and the `extract_changed_paths` API in `README.md`, add an Unreleased entry to `CHANGELOG.md`, and update the package/test tree in `AGENTS.md`.
-- [ ] T010 Run the quickstart scenarios in `specs/001-diff-file-paths/quickstart.md`; run coverage with `poetry run pytest --cov=diffpaths tests --cov-report html`, formatting with `poetry run black diffpaths`, and linting with `poetry run pylint diffpaths`; fix any failures in `diffpaths/paths.py`, `diffpaths/__init__.py`, or `tests/test_paths.py`, confirm at least 80% coverage and Pylint 10/10, and perform the five-run 10,000-entry benchmark while recording the required runner details and median.
+- [X] T009 [P] Document library usage and the `extract_changed_paths` API in `README.md`, add an Unreleased entry to `CHANGELOG.md`, and update the package/test tree in `AGENTS.md`.
+- [X] T010 Run the quickstart scenarios in `specs/001-diff-file-paths/quickstart.md`; run coverage with `poetry run pytest --cov=diffpaths tests --cov-report html`, formatting with `poetry run black diffpaths`, and linting with `poetry run pylint diffpaths`; fix any failures in `diffpaths/paths.py`, `diffpaths/__init__.py`, or `tests/test_paths.py`, confirm at least 80% coverage and Pylint 10/10, and perform the five-run 10,000-entry benchmark while recording the required runner details and median.
 
 ## Dependencies & Execution Order
 
@@ -169,3 +169,9 @@ These can proceed concurrently after the API shape is fixed because their files 
 - `[US1]`, `[US2]`, and `[US3]` map to the prioritized stories in `spec.md`.
 - `data-model.md` is canonical for the cited field constraints.
 - Task descriptions name required paths so they can be executed directly from the design documents.
+
+## Phase 7: Convergence
+
+- [X] T011 Correct timestamped unified-diff headers in `diffpaths/paths.py` and add a regression test in `tests/test_paths.py` so ---/+++ timestamps are excluded while preserving the file path (FR-005) (partial)
+- [X] T012 Record the validation runner details and five-run 10,000-entry benchmark median in repository validation documentation for `SC-003` and `T010` (SC-003) (partial)
+- [X] T013 Review the copy-entry behavior in `diffpaths/paths.py`; remove it or justify and document it as in-scope added behavior, with focused tests in `tests/test_paths.py` (FR-002) (unrequested)

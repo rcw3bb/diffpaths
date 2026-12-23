@@ -32,3 +32,16 @@ poetry run pylint diffpaths
 The tests must pass, coverage must remain at or above 80%, Black must report no formatting changes, and Pylint must score 10/10.
 
 See [the API contract](./contracts/library-api.md) and [the data model](./data-model.md) for the returned shape and error behavior.
+
+## Validation Record
+
+The 10,000-entry benchmark was run on December 24, 2026 with these runner details:
+
+- Operating system: Windows 11 10.0.26300
+- Processor: Intel64 Family 6 Model 141 Stepping 1, GenuineIntel, 16 logical cores
+- Available memory: 12.1 GiB
+- Python: 3.14.4
+- Run type: five calls including diff-file reading and processing, excluding fixture generation and interpreter startup
+
+Five run times: 0.0374 seconds, 0.0336 seconds, 0.0334 seconds, 0.0361 seconds, and 0.0343 seconds.
+Median: 0.0343 seconds.
