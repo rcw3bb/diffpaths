@@ -1,0 +1,31 @@
+[project]
+name = "diffpaths"
+version = "1.0.0"
+description = "Extracts the added, modified, and deleted file paths from a Git diff file."
+authors = [
+    {name = "Ron Webb"}
+]
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "logenrich (>=1.0.1,<2.0.0)",
+    "env-dir-bootstrap (>=1.1.0,<2.0.0)"
+]
+
+[tool.poetry]
+packages = [{include = "diffpaths"}]
+include = ["diffpaths/logging.ini", "CHANGELOG.md"]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "black (>=26.12.0,<27.0.0)",
+    "pylint (>=4.2.1,<5.0.0)",
+    "pytest (>=9.2.0,<10.0.0)",
+    "pytest-cov (>=7.1.0,<8.0.0)"
+]
