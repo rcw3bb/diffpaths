@@ -29,3 +29,7 @@ diffpaths (v1.0.0) extracts the added, modified, and deleted file paths from a G
 - Write to the matching docs file's "Session learnings" section; if none fits, add to this file. One dated line, plain language, e.g. "Team prefers dataclasses for parsed results (learned 3/15)".
 - 3+ related notes: create a new `docs/` file, move the notes there, update the Tree. Keep this file under 100 lines.
 
+## Session learnings
+
+- The changed-path feature is library-only; callers pass the base directory as an optional function argument (learned 12/24/2026).
+
