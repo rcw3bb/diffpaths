@@ -7,12 +7,20 @@ Extracts the added, modified, and deleted file paths from a Git diff file.
 ## Requirements
 
 - Python 3.14+
-- [Poetry](https://python-poetry.org/) 2.2+
 
-## Setup
+## Installation
+
+Add the library to your project with any of the following tools:
 
 ```powershell
-poetry install
+# pip
+pip install diffpaths
+
+# Poetry
+poetry add diffpaths
+
+# uv
+uv add diffpaths
 ```
 
 ## Configuration
@@ -49,6 +57,14 @@ logged at `ERROR` level before the error is raised. Lower the root level in the 
 see the debug messages.
 
 ## Development
+
+Requires [Poetry](https://python-poetry.org/) 2.5.3.
+
+Install the dependencies:
+
+```powershell
+poetry install
+```
 
 Run the tests with coverage (minimum 80%):
 

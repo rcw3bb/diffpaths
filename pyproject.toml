@@ -9,10 +9,27 @@ license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.14"
+keywords = ["git", "diff", "paths", "changed-files", "added", "modified", "deleted"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Software Development :: Version Control :: Git"
+]
 dependencies = [
     "logenrich (>=1.0.1,<2.0.0)",
     "env-dir-bootstrap (>=1.1.0,<2.0.0)"
 ]
+
+[project.urls]
+Homepage = "https://github.com/rcw3bb/diffpaths"
+Repository = "https://github.com/rcw3bb/diffpaths"
+Changelog = "https://github.com/rcw3bb/diffpaths/blob/main/CHANGELOG.md"
+Issues = "https://github.com/rcw3bb/diffpaths/issues"
 
 [tool.poetry]
 packages = [{include = "diffpaths"}]
