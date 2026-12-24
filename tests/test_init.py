@@ -20,6 +20,12 @@ def test_version_matches_pyproject() -> None:
     )
 
 
+def test_package_exports_change_type() -> None:
+    """The change type enumeration is exposed from the package root."""
+    assert "ChangeType" in diffpaths.__all__
+    assert diffpaths.ChangeType.ADDED == "added"
+
+
 def test_bootstrap_exposes_conf_dir_with_logging_ini(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

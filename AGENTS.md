@@ -11,10 +11,11 @@ diffpaths (v1.0.0) extracts the added, modified, and deleted file paths from a G
 ## Tree
 
 - diffpaths/ — main package; all new modules go here
-- diffpaths/__init__.py — defines `__app_name__`, `__version__`, bootstraps config, exposes `CONF_DIR` and `extract_changed_paths`
-- diffpaths/paths.py — `extract_changed_paths`: parses a Git diff file into added/modified/deleted path lists
+- diffpaths/__init__.py — defines `__app_name__`, `__version__`, bootstraps config (before importing the modules), exposes `CONF_DIR`, `ChangeType` and `extract_changed_paths`
+- diffpaths/change_type.py — `ChangeType` string enumeration (`ADDED`, `MODIFIED`, `DELETED`)
+- diffpaths/paths.py — `extract_changed_paths`: parses a Git diff file into `ChangeType`-keyed path lists using the OS separator, with debug logging
 - diffpaths/logging.ini — logging config bootstrapped into `DIFFPATHS_CONFIG_DIR`; logs to `diffpaths.log`
-- tests/ — tests mirroring the `diffpaths/` structure (`test_*.py`); `test_init.py`, `test_paths.py`
+- tests/ — tests mirroring the `diffpaths/` structure (`test_*.py`); `test_init.py`, `test_paths.py`, `test_change_type.py`
 - pyproject.toml — Poetry/PEP 621 config, dependencies, `[dependency-groups] dev`
 - poetry.lock — locked dependencies (tracked in Git)
 - .pylintrc — Pylint config (max line length 120)
@@ -33,4 +34,5 @@ diffpaths (v1.0.0) extracts the added, modified, and deleted file paths from a G
 ## Session learnings
 
 - The changed-path feature is library-only; callers pass the base directory as an optional function argument (learned 12/24/2026).
+- The `base_dir` input is delimiter agnostic and is normalized to the OS separator when used; tests patch `os.sep` to cover Windows and POSIX (learned 12/24/2026).
 

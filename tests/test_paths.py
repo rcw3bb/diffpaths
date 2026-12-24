@@ -4,15 +4,21 @@ Author: Ron Webb
 Since: 1.0.0
 """
 
+import logging
 import os
 from pathlib import Path
 
 import pytest
 
 import diffpaths
-from diffpaths import extract_changed_paths
+from diffpaths import ChangeType, extract_changed_paths
 
 EMPTY = {"added": [], "modified": [], "deleted": []}
+
+
+def _os(path: str) -> str:
+    """Return the forward-slash path written with the running operating system separator."""
+    return path.replace("/", os.sep)
 
 
 def _write(tmp_path: Path, content: str | bytes, name: str = "change.diff") -> Path:
@@ -162,9 +168,9 @@ def test_pure_rename_without_content_change(tmp_path: Path) -> None:
     )
 
     assert extract_changed_paths(diff) == {
-        "added": ["lib/new.py"],
+        "added": [_os("lib/new.py")],
         "modified": [],
-        "deleted": ["src/old.py"],
+        "deleted": [_os("src/old.py")],
     }
 
 
@@ -219,7 +225,7 @@ def test_empty_new_file_and_empty_deleted_file(tmp_path: Path) -> None:
     assert extract_changed_paths(diff) == {
         "added": ["empty.txt"],
         "modified": [],
-        "deleted": ["dir with space/gone.txt"],
+        "deleted": [_os("dir with space/gone.txt")],
     }
 
 
@@ -240,8 +246,8 @@ def test_paths_with_spaces_and_non_ascii_are_intact(tmp_path: Path) -> None:
 
     result = extract_changed_paths(diff)
 
-    assert result["modified"] == ["my dir/my file.txt", "café.txt"]
-    assert result["added"] == ["naïve/日本語.txt"]
+    assert result["modified"] == [_os("my dir/my file.txt"), "café.txt"]
+    assert result["added"] == [_os("naïve/日本語.txt")]
 
 
 def test_path_markers_are_removed_without_filesystem_resolution(
@@ -254,9 +260,9 @@ def test_path_markers_are_removed_without_filesystem_resolution(
     )
 
     assert extract_changed_paths(diff)["modified"] == [
-        "a/a/deep.txt",
-        "../up/./x.txt",
-        "b/b.txt",
+        _os("a/a/deep.txt"),
+        _os("../up/./x.txt"),
+        _os("b/b.txt"),
     ]
 
 
@@ -370,9 +376,9 @@ def test_base_dir_prefixes_every_category(tmp_path: Path) -> None:
     diff = _write(tmp_path, _add("a.txt") + _modify("src/b.txt") + _delete("c.txt"))
 
     assert extract_changed_paths(diff, base_dir="/repo") == {
-        "added": ["/repo/a.txt"],
-        "modified": ["/repo/src/b.txt"],
-        "deleted": ["/repo/c.txt"],
+        "added": [_os("/repo/a.txt")],
+        "modified": [_os("/repo/src/b.txt")],
+        "deleted": [_os("/repo/c.txt")],
     }
 
 
@@ -381,7 +387,7 @@ def test_paths_are_unprefixed_when_base_dir_is_omitted(tmp_path: Path) -> None:
     diff = _write(tmp_path, _modify("src/b.txt"))
 
     assert extract_changed_paths(diff, None) == extract_changed_paths(diff)
-    assert extract_changed_paths(diff)["modified"] == ["src/b.txt"]
+    assert extract_changed_paths(diff)["modified"] == [_os("src/b.txt")]
 
 
 @pytest.mark.parametrize("base_dir", ["/repo", "/repo/", "/repo//", "/repo\\"])
@@ -392,7 +398,7 @@ def test_base_dir_trailing_separator_is_irrelevant(
     diff = _write(tmp_path, _modify("src/b.txt"))
 
     assert extract_changed_paths(diff, base_dir=base_dir)["modified"] == [
-        "/repo/src/b.txt"
+        _os("/repo/src/b.txt")
     ]
 
 
@@ -402,14 +408,14 @@ def test_base_dir_accepts_path_objects(tmp_path: Path) -> None:
 
     result = extract_changed_paths(diff, base_dir=tmp_path / "repo")
 
-    assert result["modified"] == [f"{tmp_path / 'repo'}/b.txt"]
+    assert result["modified"] == [f"{tmp_path / 'repo'}{os.sep}b.txt"]
 
 
 def test_root_base_dir_keeps_single_separator(tmp_path: Path) -> None:
     """A base directory consisting only of a separator does not double it."""
     diff = _write(tmp_path, _modify("b.txt"))
 
-    assert extract_changed_paths(diff, base_dir="/")["modified"] == ["/b.txt"]
+    assert extract_changed_paths(diff, base_dir="/")["modified"] == [_os("/b.txt")]
 
 
 def test_missing_required_argument_raises_type_error() -> None:
@@ -442,3 +448,244 @@ def test_other_non_regular_path_raises_value_error(
 
     with pytest.raises(ValueError, match="special"):
         extract_changed_paths(special)
+
+
+_RENAME = (
+    "diff --git a/old/x.py b/new/y.py\n"
+    "similarity index 100%\n"
+    "rename from old/x.py\n"
+    "rename to new/y.py\n"
+)
+
+
+@pytest.mark.parametrize("separator", ["\\", "/"])
+def test_paths_use_operating_system_separator(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, separator: str
+) -> None:
+    """Every category, including both sides of a rename, uses the system separator."""
+    diff = _write(
+        tmp_path,
+        _add("src/pkg/a.txt") + _modify("src/b.txt") + _delete("lib/c.txt") + _RENAME,
+    )
+    monkeypatch.setattr(os, "sep", separator)
+
+    assert extract_changed_paths(diff) == {
+        "added": [f"src{separator}pkg{separator}a.txt", f"new{separator}y.py"],
+        "modified": [f"src{separator}b.txt"],
+        "deleted": [f"lib{separator}c.txt", f"old{separator}x.py"],
+    }
+
+
+def test_git_quoted_path_is_normalized_after_decoding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A quoted Git name is decoded first and then given the system separator."""
+    diff = _write(
+        tmp_path,
+        'diff --git "a/dir/caf\\303\\251.txt" "b/dir/caf\\303\\251.txt"\n'
+        "old mode 100644\n"
+        "new mode 100755\n",
+    )
+    monkeypatch.setattr(os, "sep", "\\")
+
+    assert extract_changed_paths(diff)["modified"] == ["dir\\café.txt"]
+
+
+def test_backslash_in_diff_path_is_a_file_name_character_on_forward_slash_systems(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without a backslash separator a diff path keeps its backslash untouched."""
+    diff = _write(
+        tmp_path,
+        'diff --git "a/dir/we\\\\ird.txt" "b/dir/we\\\\ird.txt"\n'
+        "old mode 100644\n"
+        "new mode 100755\n",
+    )
+    monkeypatch.setattr(os, "sep", "/")
+
+    assert extract_changed_paths(diff)["modified"] == ["dir/we\\ird.txt"]
+
+
+def test_paths_differing_only_by_delimiter_are_reported_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Entries that normalize to the same path are de-duplicated in first-seen order."""
+    diff = _write(
+        tmp_path,
+        _modify("dir/x.txt") + 'diff --git "a/dir\\\\x.txt" "b/dir\\\\x.txt"\n'
+        "old mode 100644\n"
+        "new mode 100755\n" + _modify("other.txt"),
+    )
+    monkeypatch.setattr(os, "sep", "\\")
+
+    assert extract_changed_paths(diff)["modified"] == ["dir\\x.txt", "other.txt"]
+
+
+@pytest.mark.parametrize(
+    ("separator", "base_dir", "expected_base"),
+    [
+        ("/", "C:\\work/repo", "C:/work/repo"),
+        ("\\", "C:\\work/repo", "C:\\work\\repo"),
+        ("/", "work\\repo", "work/repo"),
+        ("/", "work//repo", "work/repo"),
+        ("\\", "work//repo\\\\", "work\\repo"),
+        ("/", "..\\repo", "../repo"),
+        ("\\", ".", "."),
+        ("/", "/", ""),
+        ("\\", "C:\\", "C:"),
+        ("\\", "//server/share", "\\\\server\\share"),
+        ("\\", "\\\\server\\share\\", "\\\\server\\share"),
+        ("/", "//server/share", "/server/share"),
+    ],
+)
+def test_base_dir_is_delimiter_agnostic_and_normalized(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    separator: str,
+    base_dir: str,
+    expected_base: str,
+) -> None:
+    """Any delimiter mix in the base directory becomes single system separators."""
+    diff = _write(tmp_path, _modify("b.txt"))
+    monkeypatch.setattr(os, "sep", separator)
+
+    assert extract_changed_paths(diff, base_dir=base_dir)["modified"] == [
+        f"{expected_base}{separator}b.txt"
+    ]
+
+
+@pytest.mark.parametrize("base_dir", ["", None])
+def test_empty_base_dir_means_no_prefix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, base_dir: str | None
+) -> None:
+    """An empty or omitted base directory leaves the paths unprefixed."""
+    diff = _write(tmp_path, _modify("src/b.txt"))
+    monkeypatch.setattr(os, "sep", "\\")
+
+    assert extract_changed_paths(diff, base_dir=base_dir)["modified"] == ["src\\b.txt"]
+
+
+def test_result_is_keyed_by_change_type_and_text(tmp_path: Path) -> None:
+    """The result uses ChangeType keys in definition order and still accepts texts."""
+    diff = _write(tmp_path, _add("a.txt") + _modify("b.txt") + _delete("c.txt"))
+
+    result = extract_changed_paths(diff)
+
+    assert list(result) == [ChangeType.ADDED, ChangeType.MODIFIED, ChangeType.DELETED]
+    for change_type in ChangeType:
+        assert result[change_type] is result[change_type.value]
+    assert result[ChangeType.ADDED] == ["a.txt"]
+
+
+def test_empty_diff_still_has_every_change_type_key(tmp_path: Path) -> None:
+    """All three ChangeType members are present with empty lists for an empty diff."""
+    assert extract_changed_paths(_write(tmp_path, "")) == {
+        change_type: [] for change_type in ChangeType
+    }
+
+
+def test_debug_logging_describes_processing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Debug records name the diff file, base directory, each path and the totals."""
+    diff = _write(tmp_path, _add("a.txt") + _modify("b.txt"))
+
+    with caplog.at_level(logging.DEBUG, logger="diffpaths.paths"):
+        extract_changed_paths(diff, base_dir="repo")
+
+    messages = [record.getMessage() for record in caplog.records]
+    assert f"Reading diff file: {diff}" in messages
+    assert "Base directory: repo" in messages
+    assert f"Collected added path: repo{os.sep}a.txt" in messages
+    assert f"Collected modified path: repo{os.sep}b.txt" in messages
+    assert "Found 1 added path(s)" in messages
+    assert "Found 0 deleted path(s)" in messages
+
+
+def test_debug_logging_reports_normalized_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A path changed by normalization is logged with both spellings."""
+    diff = _write(tmp_path, _modify("src/b.txt"))
+    monkeypatch.setattr(os, "sep", "\\")
+
+    with caplog.at_level(logging.DEBUG, logger="diffpaths.paths"):
+        extract_changed_paths(diff)
+
+    assert "Normalized path src/b.txt to src\\b.txt" in [
+        record.getMessage() for record in caplog.records
+    ]
+
+
+def test_debug_logging_reports_absent_base_dir(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The log states that no base directory was applied."""
+    with caplog.at_level(logging.DEBUG, logger="diffpaths.paths"):
+        extract_changed_paths(_write(tmp_path, _add("a.txt")))
+
+    assert "Base directory: None" in [record.getMessage() for record in caplog.records]
+
+
+def test_logging_level_does_not_change_the_result(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Results are identical with debug logging enabled and disabled."""
+    diff = _write(tmp_path, _add("a.txt") + _modify("b.txt") + _delete("c.txt"))
+
+    with caplog.at_level(logging.CRITICAL, logger="diffpaths.paths"):
+        quiet = extract_changed_paths(diff, base_dir="repo")
+    with caplog.at_level(logging.DEBUG, logger="diffpaths.paths"):
+        verbose = extract_changed_paths(diff, base_dir="repo")
+
+    assert quiet == verbose
+
+
+def test_unusual_characters_are_logged_without_failing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Paths with replacement or non-ASCII characters are logged and returned."""
+    content = (
+        b"diff --git a/ab\xff.txt b/ab\xff.txt\n"
+        b"--- a/ab\xff.txt\n"
+        b"+++ b/ab\xff.txt\n"
+        b"@@ -1 +1 @@\n"
+        b"-a\n"
+        b"+b\n"
+    ) + _add("日本語/ñ.txt").encode("utf-8")
+
+    with caplog.at_level(logging.DEBUG, logger="diffpaths.paths"):
+        result = extract_changed_paths(_write(tmp_path, content))
+
+    assert result[ChangeType.MODIFIED] == ["ab\ufffd.txt"]
+    assert result[ChangeType.ADDED] == [_os("日本語/ñ.txt")]
+    assert any("ab\ufffd.txt" in record.getMessage() for record in caplog.records)
+
+
+def test_invalid_diff_paths_are_logged_before_raising(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Each invalid input leaves an ERROR record and still raises its documented error."""
+    special = _write(tmp_path, "", "special")
+    cases = [
+        (tmp_path / "missing.diff", FileNotFoundError, "does not exist"),
+        (tmp_path, IsADirectoryError, "is a directory"),
+    ]
+    for path, error, text in cases:
+        caplog.clear()
+        with pytest.raises(error):
+            extract_changed_paths(path)
+        record = caplog.records[-1]
+        assert record.levelno == logging.ERROR
+        assert text in record.getMessage()
+        assert str(path) in record.getMessage()
+
+    caplog.clear()
+    monkeypatch.setattr(Path, "is_file", lambda self: False)
+    monkeypatch.setattr(Path, "is_dir", lambda self: False)
+    with pytest.raises(ValueError):
+        extract_changed_paths(special)
+    assert caplog.records[-1].levelno == logging.ERROR
+    assert "not a regular file" in caplog.records[-1].getMessage()
